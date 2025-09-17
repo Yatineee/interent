@@ -2,16 +2,16 @@
 import React, { useMemo, useRef, useState } from "react";
 
 export default function N8nBidConsole({ defaultWebhookUrl = "/api/n8n-proxy" }) {
-  const webhookUrl = defaultWebhookUrl; // 固定为代理
+  const webhookUrl = defaultWebhookUrl; // fixed as proxy
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [responses, setResponses] = useState<Array<{ id: number; role: string; content: string; parsed?: any }>>([]);
   const [activeTab, setActiveTab] = useState<"pretty" | "stream" | "raw" | "logs">("pretty");
 
-  // 新增：日志状态
+  // Added: logs state
   const [showLogs, setShowLogs] = useState(true);
-  const [netLog, setNetLog] = useState<string>("");      // 网络时序
-  const [liveLog, setLiveLog] = useState<string>("");    // 实时响应文本（逐块）
+  const [netLog, setNetLog] = useState<string>("");      // network timeline
+  const [liveLog, setLiveLog] = useState<string>("");    // live response text (chunked)
 
   const t0Ref = useRef<number>(0);
   const companyRef = useRef<HTMLInputElement | null>(null);
@@ -91,7 +91,7 @@ export default function N8nBidConsole({ defaultWebhookUrl = "/api/n8n-proxy" }) 
       let accumulated = "";
 
       if (showLogs && res.body) {
-        // 流式读取
+        // Streamed reading
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let bytes = 0;
@@ -108,7 +108,7 @@ export default function N8nBidConsole({ defaultWebhookUrl = "/api/n8n-proxy" }) 
         }
         logNet("Stream finished.");
       } else {
-        // 非流式：一次性读
+        // Non-streamed: read all at once
         if (contentType.includes("application/json")) {
           const data = await res.json();
           accumulated = JSON.stringify(data);
@@ -117,7 +117,7 @@ export default function N8nBidConsole({ defaultWebhookUrl = "/api/n8n-proxy" }) 
         }
       }
 
-      // 结束后解析并展示
+      // Parse and display
       const maybeJSON = tryParseJSON(accumulated);
       const data = maybeJSON ?? { message: accumulated };
       const messages = normaliseChatPayload(data);
@@ -196,7 +196,7 @@ export default function N8nBidConsole({ defaultWebhookUrl = "/api/n8n-proxy" }) 
         </div>
       </form>
 
-      {/* 新增：网络日志 + 实时响应 */}
+      {/* Added: network log + live response */}
       <section className="mt-6 grid md:grid-cols-2 gap-4">
         <div className="border border-white/10 rounded-2xl p-3">
           <h3 className="font-semibold mb-2 text-sm">Network log</h3>

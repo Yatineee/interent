@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-export const runtime = "edge"; // 或 "nodejs"；如需使用 node 包，可切到 "nodejs"
+export const runtime = "edge"; // 或 "nodejs"；如果需要使用 node 包，可以切换为 "nodejs"
 
 function corsHeaders(extra: Record<string, string> = {}) {
   return {
@@ -23,21 +23,21 @@ export async function OPTIONS() {
 export async function POST(req: Request) {
   const webhook = process.env.N8N_WEBHOOK_URL;
 
-  // 开发期打印一下是否读到 env（生产可以删）
-  // 只打印 host，避免把完整 URL 打到日志
+  // 开发阶段打印一下是否读取到了环境变量（生产环境可以删除）
+  // 只打印 host，避免完整 URL 被打到日志里
   try {
-    const host = webhook ? new URL(webhook).host : "(undefined)";
+    const host = webhook ? new URL(webhook).host : "(未定义)";
     // eslint-disable-next-line no-console
-    console.log("[n8n-proxy] N8N_WEBHOOK_URL host =", host);
+    console.log("[n8n-proxy] N8N_WEBHOOK_URL 主机 =", host);
   } catch {
-    // ignore
+    // 忽略错误
   }
 
   if (!webhook) {
     return NextResponse.json(
       {
-        error: "Missing N8N_WEBHOOK_URL",
-        hint: "Create .env.local at project root and set N8N_WEBHOOK_URL=https://<workspace>.app.n8n.cloud/ai-chat/<workflowId>, then restart dev server.",
+        error: "缺少 N8N_WEBHOOK_URL",
+        hint: "请在项目根目录下创建 .env.local 文件，并设置 N8N_WEBHOOK_URL=https://<workspace>.app.n8n.cloud/ai-chat/<workflowId>，然后重新启动开发服务器。",
       },
       { status: 500 }
     );
@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       body = await req.text();
     }
 
-    // 发往 n8n，上游尽量保持 chunked
+    // 转发到 n8n，上游尽量保持分块传输
     const upstream = await fetch(webhook, {
       method: "POST",
       body,
@@ -87,7 +87,7 @@ export async function POST(req: Request) {
       });
     }
 
-    // 非流式：收完再回
+    // 非流式：收完再返回
     if (resType.includes("application/json")) {
       const data = await upstream.json();
       return NextResponse.json(data, { headers: corsHeaders() });
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
     }
   } catch (e: any) {
     // eslint-disable-next-line no-console
-    console.error("[n8n-proxy] error:", e);
+    console.error("[n8n-proxy] 错误:", e);
     return NextResponse.json(
       { error: e?.message || String(e) },
       { status: 500 }
